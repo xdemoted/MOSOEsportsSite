@@ -1,7 +1,7 @@
 <meta charset="UTF-8" name="viewport" content="width=device-width, initial-scale=1">
 <div class="new">
-    <div class="container">
-        <h1>
+    <div class="container dashboard-card">
+        <h1 class="dashboard-page-title">
             Overlay Setup
         </h1>
         <div>
@@ -38,7 +38,7 @@
     </div>
 
     <div class="row">
-        <div class="container">
+        <div class="container dashboard-card">
             <h1>Home</h1>
             <div>
                 <p>Name</p>
@@ -70,7 +70,7 @@
             </div>
         </div>
 
-        <div class="container">
+        <div class="container dashboard-card">
             <h1>Away</h1>
             <div>
                 <p>Name</p>
@@ -103,7 +103,7 @@
         </div>
     </div>
 
-    <div class="container">
+    <div class="container dashboard-card">
         <h1>Game Setup</h1>
         <div class="row">
             <div>
@@ -128,8 +128,7 @@
     </div>
 
     <div class="row" style="justify-content: right;">
-        <a href="/dashboard/overlays"
-            style="background-color: rgb(159, 0, 0); border: 2px solid rgb(176, 0, 0);">Cancel</a>
+        <a class="dashboard-button dashboard-secondary" href="/dashboard/overlays">Cancel</a>
         <button id="submit">Create Overlay</button>
     </div>
 </div>
@@ -335,10 +334,8 @@
 
     .new .container {
         flex: 1 0 0;
-        background-color: #333;
         border-radius: 10px;
         margin-bottom: 10px;
-        border: 2px solid #444;
     }
 
     .new .container>div {

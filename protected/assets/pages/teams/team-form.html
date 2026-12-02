@@ -1,7 +1,7 @@
 <div class="team-form">
-    <h1 id="form-title">Team</h1>
+    <h1 id="form-title" class="dashboard-page-title">Team</h1>
 
-    <section class="team-card">
+    <section class="team-card dashboard-card">
         <h2>Team Details</h2>
         <label>Name <input id="team-name" required></label>
         <label>Logo URL <input id="team-logo"></label>
@@ -9,7 +9,7 @@
         <label>Description <textarea id="team-description" rows="3"></textarea></label>
     </section>
 
-    <section class="team-card">
+    <section class="team-card dashboard-card">
         <h2>Theme</h2>
         <label>Game logo URL <input id="theme-game-logo"></label>
         <label>Banner URL <input id="theme-banner"></label>
@@ -20,7 +20,7 @@
         </div>
     </section>
 
-    <section class="team-card">
+    <section class="team-card dashboard-card">
         <div class="team-section-heading">
             <h2>Roles</h2>
             <button id="add-role" type="button">Add Role</button>
@@ -28,7 +28,7 @@
         <div id="roles-list"></div>
     </section>
 
-    <section id="members-section" class="team-card" hidden>
+    <section id="members-section" class="team-card dashboard-card" hidden>
         <div class="team-section-heading">
             <h2>Members</h2>
             <button id="open-member-picker" type="button">Add Member</button>
@@ -38,7 +38,7 @@
 
     <p id="team-status" role="status"></p>
     <div class="team-actions">
-        <a href="/dashboard/teams">Cancel</a>
+        <a class="dashboard-button dashboard-secondary" href="/dashboard/teams">Cancel</a>
         <button id="save-team" type="button">Save Team</button>
     </div>
 
@@ -128,6 +128,7 @@
 
         const remove = document.createElement("button")
         remove.type = "button"
+        remove.className = "dashboard-danger"
         remove.textContent = "Remove"
         remove.addEventListener("click", () => {
             if (teamMembers.some(member => member.roleKey === key)) {
@@ -181,6 +182,7 @@
 
                 const remove = document.createElement("button")
                 remove.type = "button"
+                remove.className = "dashboard-danger"
                 remove.textContent = "Remove"
                 remove.addEventListener("click", () => {
                     teamMembers.splice(originalIndex, 1)
@@ -559,8 +561,7 @@
         background: #ad3232;
         transition: background 0.2s, border-color 0.2s;
     }
-    .team-form .role-row > button:hover,
-    .team-form .member-actions > button:hover {
+    .team-form .role-row > button:hover {
         background: #b22121;
         box-shadow: 0 0 12px #ca1b1b;
         filter: brightness(1.2);
@@ -580,21 +581,9 @@
         padding: 10px 0;
         border-bottom: 1px solid #555;
     }
-    .team-form .member-actions > button {
-        border-color: solid #aa3333;
-        border: 2px solid #aa3333;
-        background: #ad3232;
-        transition: background 0.2s, box-shadow 0.2s, filter 0.2s;
-    }
-
     .team-form .member-actions {
         margin-left: auto;
         gap: 8px;
-    }
-
-    .team-form .member-edit-button {
-        border-color: #007a39;
-        background: #006931;
     }
 
     .team-form .member-edit-button:hover {

@@ -1,6 +1,6 @@
 <div class="new">
-    <div id="matchmeta" class="container">
-        <h1>
+    <div id="matchmeta" class="container dashboard-card">
+        <h1 class="dashboard-page-title">
             Overlay Setup
         </h1>
         <div>
@@ -30,7 +30,7 @@
     </div>
 
     <div class="row">
-        <div class="container home">
+        <div class="container dashboard-card home">
             <h1>MSSU ● Home</h1>
             <div>
                 <p>Color</p>
@@ -57,7 +57,7 @@
             </div>
         </div>
 
-        <div class="container away">
+        <div class="container dashboard-card away">
             <h1>MSSU ● Home</h1>
             <div>
                 <p>Color</p>
@@ -85,7 +85,7 @@
         </div>
     </div>
 
-    <div class="container">
+    <div class="container dashboard-card">
         <h1>Rounds</h1>
         <div style="display: flex; gap: 10px;" id="scores">
         </div>
@@ -96,8 +96,7 @@
 
     <div class="" style="display: flex; flex-direction: row; justify-content: right; gap: 10px">
         <h1>Status</h1>
-        <a href="/dashboard/overlays"
-            style="background-color: #003a55; border: 2px solid #005279;">Back</a>
+        <a class="dashboard-button dashboard-secondary" href="/dashboard/overlays">Back</a>
         <button id="update">Update</button>
     </div>
 </div>
@@ -327,8 +326,8 @@
         width: 150px;
         margin-top: 8px;
         padding: 8px 12px;
-        border: 2px solid #00537a;
-        background-color: #004869;
+        border: 2px solid var(--dashboard-primary-border);
+        background-color: var(--dashboard-primary);
         display: flex;
         justify-content: center;
         align-items: center;

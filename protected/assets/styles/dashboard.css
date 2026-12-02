@@ -1,0 +1,116 @@
+:root {
+    --dashboard-background: #333;
+    --dashboard-surface: #373737;
+    --dashboard-surface-border: #444;
+    --dashboard-field: #444;
+    --dashboard-field-hover: #555;
+    --dashboard-primary: #006931;
+    --dashboard-primary-border: #007a39;
+    --dashboard-primary-hover: #0a8945;
+    --dashboard-danger: #ad3232;
+    --dashboard-danger-border: #aa3333;
+    --dashboard-danger-hover: #b22121;
+    --dashboard-secondary: #444;
+    --dashboard-secondary-border: #666;
+    --dashboard-radius: 8px;
+    --dashboard-font: Arial, sans-serif;
+}
+
+.content .module {
+    color: #fff;
+    font-family: var(--dashboard-font);
+}
+
+.content .module .dashboard-page-title {
+    margin: 0 0 16px;
+    color: #fff;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.content .module input,
+.content .module textarea,
+.content .module select {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #555;
+    border-radius: var(--dashboard-radius);
+    background: var(--dashboard-field);
+    color: #fff;
+    font: inherit;
+}
+
+.content .module input:hover,
+.content .module textarea:hover,
+.content .module select:hover {
+    background: var(--dashboard-field-hover);
+}
+
+.content .module input:disabled,
+.content .module textarea:disabled,
+.content .module select:disabled {
+    opacity: 0.75;
+    cursor: not-allowed;
+}
+
+.content .module button,
+.content .module .dashboard-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 2px solid var(--dashboard-primary-border);
+    border-radius: var(--dashboard-radius);
+    background: var(--dashboard-primary);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.content .module button:hover,
+.content .module .dashboard-button:hover {
+    background: var(--dashboard-primary-hover);
+}
+
+.content .module .dashboard-danger {
+    border-color: var(--dashboard-danger-border);
+    background: var(--dashboard-danger);
+}
+
+.content .module .dashboard-danger:hover {
+    background: var(--dashboard-danger-hover);
+}
+
+.content .module .dashboard-secondary {
+    border-color: var(--dashboard-secondary-border);
+    background: var(--dashboard-secondary);
+}
+
+.content .module .dashboard-secondary:hover {
+    background: var(--dashboard-field-hover);
+}
+
+.content .module .dashboard-card {
+    border: 2px solid var(--dashboard-surface-border);
+    border-radius: 10px;
+    background: var(--dashboard-background);
+}
+
+.content .module .dashboard-card h1 {
+    border-bottom-color: var(--dashboard-surface-border);
+}
+
+.content .module :is(button, a, input, textarea, select):focus-visible {
+    outline: 2px solid #48b879;
+    outline-offset: 2px;
+}
+
+@media (max-width: 500px) {
+    .content .module .dashboard-button {
+        width: 100%;
+    }
+}
