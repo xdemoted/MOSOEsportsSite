@@ -89,18 +89,21 @@ export class UserRouter {
 
 
                 if (users) {
-                    res.send(users.map(async user => {
+                    const APIUsers = users.map(async user => {
                         return {
                             id: user.recordID,
                             username: user.username,
                             displayname: user.displayname
                         }
-                    }))
+                    })
+
+                    const resolvedUsers = await Promise.all(APIUsers)
+                    res.json(resolvedUsers)
                 } else {
                     res.status(500)
                 }
             } catch (error) {
-
+                console.error("Error fetching users:", error)
             }
         })
     }

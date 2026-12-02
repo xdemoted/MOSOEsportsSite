@@ -23,7 +23,8 @@ export class OverlayRouter {
             res.send(html.replace("{{dataurl}}", "/protected/pages/overlays/overlays.html"))
         })
 
-        app.get("/dashboard/overlays/:id", expressHandler.requireAuth(Permission.OVERLAY_MANAGE), async (req, res) => {
+        app.get("/dashboard/overlays/:id", expressHandler.requireAuth(Permission.OVERLAY_MANAGE), async (req, res, next) => {
+            if (req.params.id == "new") return next()
             const html = fs.readFileSync("./protected/views/navigation.html", "utf-8")
             res.send(html.replace("{{dataurl}}", "/protected/pages/overlays/edit.html"))
         })
@@ -60,6 +61,28 @@ export class OverlayRouter {
                 }
             } catch (error) {
                 res.status(500).send(error)
+            }
+        })
+
+        app.post("/api/overlays/delete/:id", expressHandler.requireAuth(Permission.OVERLAY_MANAGE), async (req, res) => {
+            try {
+                const id = req.params.id
+                
+                if (typeof id !== "string") {
+                    res.status(400).send("Invalid overlay ID")
+                    return
+                }
+
+                const removed = await overlayStorage.removeOverlay(id)
+
+                if (removed) {
+                    res.sendStatus(204)
+                } else {
+                    res.status(404).send("Overlay not found")
+                }
+            } catch (error) {
+                console.error("Failed to delete overlay:", error)
+                res.status(500).send("Failed to delete overlay")
             }
         })
 

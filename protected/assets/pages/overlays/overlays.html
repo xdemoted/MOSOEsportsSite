@@ -13,7 +13,12 @@
         table.addColumn("Date Created")
         table.addButton("/images/icons/misc/link.svg")
         table.addButton("/images/icons/misc/pen.svg")
-        table.addButton("/images/icons/misc/trash.svg","#00000000","#aa3333")
+        table.addDeleteButton(
+            "/images/icons/misc/trash.svg",
+            () => window.location.reload(),
+            "#00000000",
+            "#aa3333"
+        )
 
         fetchData(table)
 
@@ -32,8 +37,9 @@
                 overlay.overlaytype,
                 overlay.createdBy,
                 overlay.createdAt,
-                `/api/overlays/${overlay.recordID}`,
-                `/dashboard/overlays/${overlay.recordID}`
+                `/overlays/${overlay.recordID}`,
+                `/dashboard/overlays/${overlay.recordID}`,
+                `/api/overlays/delete/${overlay.recordID}`
             ])
         });
     }

@@ -23,6 +23,7 @@ export class Table {
     borderColor = "#878787"
 
     buttonCount = 0
+    deleteCallbacks = new WeakMap()
 
     constructor(parent, primaryColor, borderColor) {
         this.table.className = "table"
@@ -65,6 +66,16 @@ export class Table {
     }
 
     addButton(src, primaryColor, borderColor) {
+        this.addIconColumn(src, primaryColor, borderColor)
+    }
+
+    addDeleteButton(src, onComplete, primaryColor, borderColor) {
+        const col = this.addIconColumn(src, primaryColor, borderColor)
+        col.dataset.action = "delete"
+        this.deleteCallbacks.set(col, onComplete)
+    }
+
+    addIconColumn(src, primaryColor, borderColor) {
         const col = this.addColumn("", 1, "ico")
         col.setAttribute("data-src", src)
 
@@ -74,6 +85,7 @@ export class Table {
         }
 
         this.buttonCount++
+        return col
     }
 
     addRow(data) {
@@ -88,7 +100,27 @@ export class Table {
                 div.appendChild(img)
                 div.style.backgroundColor = this.primaryColor
 
-                if (data[i]) {
+                if (col.dataset.action === "delete") {
+                    img.addEventListener("click", async () => {
+                        if (!data[i]) return
+
+                        img.style.pointerEvents = "none"
+
+                        try {
+                            const response = await fetch(data[i], { method: "POST" })
+                            if (!response.ok) {
+                                throw new Error(`Delete request failed with status ${response.status}`)
+                            }
+
+                            this.deleteCallbacks.get(col)?.(response)
+                        } catch (error) {
+                            console.error("Failed to delete table row:", error)
+                            window.alert("Could not delete this item. Please try again.")
+                        } finally {
+                            img.style.pointerEvents = ""
+                        }
+                    })
+                } else if (data[i]) {
                     img.addEventListener("click", () => {
                         window.location = window.location.protocol + "//" + window.location.host + data[i]
                     })
