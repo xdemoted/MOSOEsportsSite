@@ -126,10 +126,8 @@
             </div>
         </div>
     </div>
-
     <div class="row" style="justify-content: right;">
-        <a href="/dashboard/overlays"
-            style="background-color: rgb(159, 0, 0); border: 2px solid rgb(176, 0, 0);">Cancel</a>
+        <a href="/dashboard/overlays">Cancel</a>
         <button id="submit">Create Overlay</button>
     </div>
 </div>
@@ -303,6 +301,7 @@
 
     .new button,
     .new a {
+        border-radius: 10px;
         text-decoration: none;
         font-size: 14px;
         border-radius: 10px;
@@ -318,6 +317,26 @@
         min-height: 49px;
         color: white;
         cursor: pointer;
+    }
+    .new button {
+        border: 2px solid #007a39;
+        background-color: #006931;
+        transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .new button:hover {
+        background-color: #0a8945;
+        box-shadow: 0px 0px 12px #088241;
+        transform: brightness(1.15);
+    }
+    .new a {
+        border: 2px solid #777;
+        background-color: #444;
+        transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .new a:hover {
+        background-color: #5a5a5a;
+        box-shadow: 0px 0px 12px rgba(255, 255, 255, 0.3);
+        transform: brightness(1.2);
     }
 
     @media only screen and (max-width: 500px) {
