@@ -1,0 +1,283 @@
+<div class="totp-page">
+    <h1>TOTP Codes</h1>
+    <form id="totp-add-form">
+        <label for="totp-name">Name</label>
+        <input id="totp-name" name="name" type="text" maxlength="100" required>
+        <label for="totp-secret">TOTP secret</label>
+        <div class="totp-add-row">
+            <input
+                id="totp-secret"
+                name="secret"
+                type="password"
+                autocomplete="new-password"
+                autocapitalize="characters"
+                spellcheck="false"
+                required
+            >
+            <button type="submit">Add</button>
+        </div>
+    </form>
+    <p id="totp-status" role="status"></p>
+    <div id="totp-codes" aria-live="polite"></div>
+</div>
+<script>
+    const page = document.querySelector(".totp-page")
+    const form = page.querySelector("#totp-add-form")
+    const secretInput = page.querySelector("#totp-secret")
+    const status = page.querySelector("#totp-status")
+    const codesContainer = page.querySelector("#totp-codes")
+    let refreshTimer
+    let countdownTimer
+    let codeExpiresAt = 0
+
+    function setStatus(message, isError = true) {
+        status.textContent = message
+        status.className = isError ? "error" : "success"
+    }
+
+    function updateCountdowns() {
+        const remaining = Math.max(0, Math.ceil((codeExpiresAt - Date.now()) / 1000))
+        codesContainer.querySelectorAll(".totp-countdown").forEach(countdown => {
+            countdown.textContent = `${remaining}s`
+            countdown.setAttribute("aria-label", `${remaining} seconds remaining`)
+        })
+    }
+
+    function renderCodes(codes, refreshAfterMs) {
+        codesContainer.replaceChildren()
+        codeExpiresAt = Date.now() + refreshAfterMs
+        window.clearInterval(countdownTimer)
+
+        if (codes.length === 0) {
+            const empty = document.createElement("p")
+            empty.className = "totp-empty"
+            empty.textContent = "No TOTP codes have been added."
+            codesContainer.appendChild(empty)
+            return
+        }
+
+        updateCountdowns()
+        countdownTimer = window.setInterval(updateCountdowns, 1000)
+
+        codes.forEach(credential => {
+            const row = document.createElement("div")
+            row.className = "totp-code-row"
+
+            const details = document.createElement("div")
+            details.className = "totp-code-details"
+
+            const name = document.createElement("span")
+            name.className = "totp-code-name"
+            name.textContent = credential.name || "Unnamed credential"
+
+            const code = document.createElement("output")
+            code.className = "totp-code"
+            code.textContent = credential.code
+
+            const codeLine = document.createElement("div")
+            codeLine.className = "totp-code-line"
+            const countdown = document.createElement("span")
+            countdown.className = "totp-countdown"
+            countdown.setAttribute("aria-live", "off")
+            codeLine.append(code, countdown)
+
+            details.append(name, codeLine)
+
+            const remove = document.createElement("button")
+            remove.type = "button"
+            remove.textContent = "Remove"
+            remove.setAttribute("aria-label", "Remove TOTP credential")
+            remove.addEventListener("click", () => removeCredential(credential.recordID, remove))
+
+            row.append(details, remove)
+            codesContainer.appendChild(row)
+        })
+    }
+
+    async function loadCodes() {
+        window.clearTimeout(refreshTimer)
+
+        try {
+            const response = await fetch("/api/totp/codes", { cache: "no-store" })
+            if (!response.ok) {
+                throw new Error(`Could not load TOTP codes (${response.status})`)
+            }
+
+            const result = await response.json()
+            renderCodes(result.codes, result.refreshAfterMs)
+            setStatus("")
+            refreshTimer = window.setTimeout(loadCodes, Math.max(500, result.refreshAfterMs))
+        } catch (error) {
+            console.error("Failed to load TOTP codes:", error)
+            setStatus("Could not load TOTP codes. Retrying shortly.")
+            refreshTimer = window.setTimeout(loadCodes, 5000)
+        }
+    }
+
+    async function removeCredential(recordID, button) {
+        if (!window.confirm("Remove this TOTP credential?")) return
+
+        button.disabled = true
+        try {
+            const response = await fetch(`/api/totp/${encodeURIComponent(recordID)}`, {
+                method: "DELETE"
+            })
+            if (!response.ok) {
+                throw new Error(`Could not remove TOTP credential (${response.status})`)
+            }
+
+            await loadCodes()
+        } catch (error) {
+            console.error("Failed to remove TOTP credential:", error)
+            setStatus("Could not remove this TOTP credential.")
+            button.disabled = false
+        }
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault()
+        const secret = secretInput.value
+        if (!secret) return
+
+        const name = page.querySelector("#totp-name").value.trim()
+        if (!name) {
+            setStatus("Enter a name for this TOTP credential.")
+            return
+        }
+
+        const request = fetch("/api/totp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, secret })
+        })
+        secretInput.value = ""
+        page.querySelector("#totp-name").value = ""
+        setStatus("Adding TOTP credential...", false)
+
+        try {
+            const response = await request
+            if (!response.ok) {
+                throw new Error((await response.text()) || `Could not add TOTP credential (${response.status})`)
+            }
+
+            setStatus("TOTP credential added.", false)
+            await loadCodes()
+        } catch (error) {
+            console.error("Failed to add TOTP credential.")
+            setStatus(error.message || "Could not add TOTP credential.")
+        }
+    })
+
+    loadCodes()
+</script>
+<style>
+    .totp-page {
+        color: white;
+        font-family: Arial, sans-serif;
+    }
+
+    .totp-page h1 {
+        margin: 0 0 16px;
+        font-size: 22px;
+    }
+
+    .totp-page label {
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    .totp-page .totp-add-row {
+        display: flex;
+        gap: 8px;
+    }
+
+    .totp-page input {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: #444;
+        color: white;
+    }
+
+    .totp-page #totp-name {
+        margin-bottom: 12px;
+    }
+
+    .totp-page button {
+        min-height: 44px;
+        padding: 8px 16px;
+        border: 2px solid #007a39;
+        border-radius: 8px;
+        background: #006931;
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .totp-page button:disabled {
+        cursor: wait;
+        opacity: 0.6;
+    }
+
+    .totp-page .totp-code-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+        padding: 12px 16px;
+        border: 2px solid #444;
+        border-radius: 10px;
+        background: #333;
+    }
+
+    .totp-page .totp-code {
+        font-family: monospace;
+        font-size: 28px;
+        letter-spacing: 0.15em;
+    }
+
+    .totp-page .totp-code-line {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+    }
+
+    .totp-page .totp-countdown {
+        color: #aaa;
+        font-size: 12px;
+        letter-spacing: normal;
+    }
+
+    .totp-page .totp-code-details {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .totp-page .totp-code-name {
+        color: #bbb;
+        font-size: 14px;
+    }
+
+    .totp-page #totp-status.error {
+        color: #ffaaaa;
+    }
+
+    .totp-page #totp-status.success {
+        color: #9de7ad;
+    }
+
+    .totp-page .totp-empty {
+        color: #bbb;
+    }
+
+    @media (max-width: 500px) {
+        .totp-page .totp-add-row {
+            flex-direction: column;
+        }
+    }
+</style>

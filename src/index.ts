@@ -20,6 +20,7 @@ const requires = [
     "SERVER_ID",
     "JWT_SECRET",
     "JWT_ACCESS_SECRET",
+    "TOTP_ENCRYPTION_KEY", // 32-byte random key encoded as 64 hexadecimal characters
     "WSS_PORT"
 ]
 
