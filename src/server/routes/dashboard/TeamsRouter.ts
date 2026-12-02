@@ -128,7 +128,8 @@ function toPublicTeamDetails(team: Team) {
                 name: member.role.name,
                 primaryColor: member.role.primaryColor,
                 description: member.role.description,
-                iconURL: member.role.iconURL
+                iconURL: member.role.iconURL,
+                defaultPFPURL: member.role.defaultPFPURL
             } : null
         }))
     };
