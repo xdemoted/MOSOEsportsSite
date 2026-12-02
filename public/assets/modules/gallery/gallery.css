@@ -1,6 +1,7 @@
 .gallery {
     position: relative;
     overflow: hidden;
+    overscroll-behavior: auto;
 }
 
 .gallery img {
