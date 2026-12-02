@@ -47,7 +47,7 @@ export class JSONDataSource extends DataSource {
 
             if (!table) return resolve(null)
 
-            const result = table.find(record => { record.recordID == id })
+            const result = table.find(record => record.recordID == id)
 
             resolve(result ? result : null)
         })
@@ -59,7 +59,7 @@ export class JSONDataSource extends DataSource {
 
             if (!table) return resolve(false)
 
-            const result = table.findIndex(record => { record.recordID == id })
+            const result = table.findIndex(record => record.recordID == id)
 
             if (result == -1) return resolve(false)
 
@@ -74,11 +74,11 @@ export class JSONDataSource extends DataSource {
             let table = this.cache[tableName]
 
             if (!table) {
-                table = [record]
+                this.cache[tableName] = [record]
                 return resolve(true)
             }
 
-            const result = table.findIndex(tableRecord => { tableRecord.recordID == record.recordID })
+            const result = table.findIndex(tableRecord => tableRecord.recordID == record.recordID)
 
             if (result == -1) {
                 table.push(record)

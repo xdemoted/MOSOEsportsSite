@@ -5,7 +5,7 @@ import { Permission } from "../types/Permission";
 @Singleton
 export class PermissionsHandler {
     private rolePermissions: Map<string, number> = new Map()
-    .set("1089666460974071818", 127) // Executive Council
+    .set("1089666460974071818", 127 | Permission.TOTP_MANAGE) // Executive Council
     .set("1479153526960558151", 11) // Stream Team
     .set("1179861558239699114", 11) // Captain
     .set("1408207270981926974", 1) // Member
