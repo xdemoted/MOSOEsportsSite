@@ -13,25 +13,25 @@
     </div>
     <div class="container">
         <div class="sunday weekday">
-            <h1>Sunday</h1>
+            <h1>Sun</h1>
         </div>
         <div class="monday weekday">
-            <h1>Monday</h1>
+            <h1>Mon</h1>
         </div>
         <div class="tuesday weekday">
-            <h1>Tuesday</h1>
+            <h1>Tue</h1>
         </div>
         <div class="wednesday weekday">
-            <h1>Wednesday</h1>
+            <h1>Wed</h1>
         </div>
         <div class="thursday weekday">
-            <h1>Thursday</h1>
+            <h1>Thur</h1>
         </div>
         <div class="friday weekday">
-            <h1>Friday</h1>
+            <h1>Fri</h1>
         </div>
         <div class="saturday weekday">
-            <h1>Saturday</h1>
+            <h1>Sat</h1>
         </div>
     </div>
     <div class="loadpage">
@@ -319,6 +319,7 @@
     }
 
     .calendar {
+        box-sizing: border-box;
         display: flex;
         font-family: "Avenir", "Arial";
         font-size: 16px;
@@ -391,24 +392,8 @@
         font-size: 1.2em;
     }
 
-    @media screen and (max-aspect-ratio: 1) {
-        .calendar {
-            flex-direction: column-reverse;
-        }
-
-        .calendar .sidebar {
-            min-height: auto;
-            margin: 20px;
-            clip-path: polygon(0 30px, 8px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 8px) 100%, 0 100%);
-        }
-
-        .calendar .sidebar {
-            font-size: 32px
-        }
-    }
-
     .calendar .container {
-        padding: 20px;
+        padding: 5px;
         display: flex;
         min-width: auto;
         height: fit-content;
@@ -454,7 +439,7 @@
     }
 
     .calendar .container .weekday h1 {
-        font-size: 1.2em;
+        font-size: 1em;
         padding-top: 0.5vw;
         padding-bottom: 0.5vw;
         border-bottom: 1px solid #333;
@@ -494,13 +479,6 @@
         margin-bottom: 5px;
     }
 
-    .calendar .container .weekday .day .number {
-        width: 30%;
-        margin-left: auto;
-        border-bottom: 1px solid #555;
-        margin-bottom: 5px;
-    }
-
     .calendar .container .weekday .dark .number {
         border-bottom: 1px solid #444;
         color: #aaa;
@@ -523,5 +501,38 @@
         margin-left: 5px;
         margin-right: 5px;
         margin-bottom: 5px;
+    }
+
+    @media screen and (max-aspect-ratio: 1) {
+        .calendar {
+            flex-direction: column-reverse;
+        }
+
+        .calendar .container {
+            gap: 0;
+        }
+
+        .calendar .container .weekday {
+            width: auto;
+            flex: 1 0;
+            clip-path: none;
+            padding: 0;
+        }
+
+        .calendar .container .weekday .day .number {
+            width: 100%;
+            margin: 0;
+            border: none;
+            font-size: 0.75em;
+            display: flex;
+            justify-content: center;
+        }
+
+        .calendar .sidebar {
+            margin: 5px;
+            border: none;
+            min-height: 250px;
+            clip-path: polygon(0 30px, 8px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 8px) 100%, 0 100%);
+        }
     }
 </style>

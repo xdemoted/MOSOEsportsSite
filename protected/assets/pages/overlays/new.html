@@ -263,7 +263,7 @@
         }).then(async (response) => {
             if (response.ok) {
                 window.location.assign(
-                    '/api/overlays/' + (await response.text())
+                    '/dashboard/overlays/' + (await response.text())
                 )
             }
         })
