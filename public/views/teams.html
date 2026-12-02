@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <base href="/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Teams | MOSO Esports</title>
+    <link rel="stylesheet" href="/styles/reset.css">
+</head>
+
+<body>
+    <div id="header"></div>
+    <main id="content" class="teams-page">
+        <section class="teams-hero">
+            <h1>TEAMS</h1>
+        </section>
+        <section class="teams-listing">
+            <h2>OUR TEAMS</h2>
+            <p id="teams-status" role="status">Loading teams...</p>
+            <div id="teams-grid" class="teams-grid"></div>
+        </section>
+    </main>
+    <div id="footer"></div>
+    <script>
+        const grid = document.getElementById("teams-grid")
+        const status = document.getElementById("teams-status")
+
+        function setSafeImage(image, source) {
+            if (typeof source !== "string" || !source.trim()) return false
+
+            try {
+                const url = new URL(source, window.location.origin)
+                if (url.protocol !== "http:" && url.protocol !== "https:") return false
+                image.src = url.href
+                return true
+            } catch {
+                return false
+            }
+        }
+
+        async function loadTeams() {
+            try {
+                const response = await fetch("/api/public/teams")
+                if (!response.ok) throw new Error(`Could not load teams (${response.status})`)
+
+                const teams = await response.json()
+                status.hidden = true
+
+                if (teams.length === 0) {
+                    status.hidden = false
+                    status.textContent = "No teams are listed yet."
+                    return
+                }
+
+                teams.forEach(team => {
+                    const card = document.createElement("a")
+                    card.className = "team-card"
+                    card.href = `/teams/${encodeURIComponent(team.id)}`
+                    if (CSS.supports("color", team.theme?.primaryColor)) {
+                        card.style.setProperty("--team-primary", team.theme.primaryColor)
+                    }
+                    if (CSS.supports("color", team.theme?.secondaryColor)) {
+                        card.style.setProperty("--team-secondary", team.theme.secondaryColor)
+                    }
+
+                    const banner = document.createElement("img")
+                    banner.className = "team-card-banner"
+                    banner.alt = ""
+                    if (!setSafeImage(banner, team.theme?.bannerURL)) banner.hidden = true
+
+                    const info = document.createElement("div")
+                    info.className = "team-card-info"
+
+                    const logo = document.createElement("img")
+                    logo.className = "team-card-logo"
+                    logo.alt = ""
+                    if (!setSafeImage(logo, team.theme?.gameLogoURL)) logo.hidden = true
+
+                    const text = document.createElement("div")
+                    const title = document.createElement("h3")
+                    title.textContent = team.name
+                    const description = document.createElement("p")
+                    description.textContent = team.description || "Meet the team."
+                    text.append(title, description)
+                    info.append(logo, text)
+                    card.append(banner, info)
+                    grid.appendChild(card)
+                })
+            } catch (error) {
+                console.error("Failed to load teams:", error)
+                status.hidden = false
+                status.textContent = "Could not load teams. Please try again later."
+            }
+        }
+
+        loadTeams()
+    </script>
+    <style>
+        .teams-page {
+            background: #302e2f;
+            color: #eee;
+            font-family: "Avenir", Arial, sans-serif;
+        }
+
+        .teams-hero {
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            background:
+                linear-gradient(180deg, #15151566, #151515ee),
+                url("/images/esports_cover.jpg") center 45% / cover;
+        }
+
+        .teams-hero h1 {
+            color: #eee;
+            font-size: clamp(56px, 13vw, 180px);
+            font-weight: 900;
+            line-height: 0.9;
+            text-align: center;
+            text-shadow: 0 4px 14px #000b;
+        }
+
+        .teams-listing {
+            width: min(100% - 32px, 920px);
+            margin: 0 auto;
+            padding: 40px 0 64px;
+        }
+
+        .teams-listing h2 {
+            margin-bottom: 24px;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .teams-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+        }
+
+        .team-card {
+            position: relative;
+            overflow: hidden;
+            padding: 2px;
+            clip-path: polygon(0 30px, 8px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 8px) 100%, 0 100%);
+            background: var(--team-primary, #009746);
+            color: inherit;
+            text-decoration: none;
+            transition: transform 160ms ease;
+        }
+
+        .team-card::before {
+            content: "";
+            position: absolute;
+            inset: 2px;
+            z-index: 0;
+            clip-path: polygon(0 30px, 8px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 8px) 100%, 0 100%);
+            background: var(--team-secondary, #202023);
+            pointer-events: none;
+        }
+
+        .team-card > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .team-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .team-card-banner {
+            display: block;
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #49464a, #202023);
+        }
+
+        .team-card-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 92px;
+            padding: 14px;
+        }
+
+        .team-card-logo {
+            width: 56px;
+            height: 56px;
+            flex: 0 0 56px;
+            object-fit: contain;
+            background: transparent;
+        }
+
+        .team-card h3 {
+            margin-bottom: 6px;
+            font-size: 18px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .team-card p {
+            color: #aaa;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        #teams-status {
+            margin-bottom: 20px;
+            color: #bbb;
+        }
+
+        @media (max-width: 600px) {
+            .teams-hero {
+                min-height: 220px;
+            }
+        }
+    </style>
+    <script src="/shared/insert.js"></script>
+</body>
+
+</html>

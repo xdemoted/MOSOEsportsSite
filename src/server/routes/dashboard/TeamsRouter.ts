@@ -96,6 +96,44 @@ function hasUniqueRoleNames(roles: Role[]): boolean {
     return names.every(name => name.length > 0) && new Set(names).size === names.length;
 }
 
+function toPublicTeamSummary(team: Team) {
+    return {
+        id: team.recordID,
+        name: team.name,
+        description: team.description,
+        theme: team.theme ? {
+            gameLogoURL: team.theme.gameLogoURL,
+            bannerURL: team.theme.bannerURL,
+            defaultPFPURL: team.theme.defaultPFPURL,
+            primaryColor: team.theme.primaryColor,
+            secondaryColor: team.theme.secondaryColor
+        } : null
+    };
+}
+
+function toPublicTeamDetails(team: Team) {
+    return {
+        ...toPublicTeamSummary(team),
+        roles: (team.roles ?? []).map(role => ({
+            name: role.name,
+            primaryColor: role.primaryColor,
+            description: role.description,
+            iconURL: role.iconURL,
+            defaultPFPURL: role.defaultPFPURL
+        })),
+        members: (team.members ?? []).map(member => ({
+            realName: member.realName,
+            pfpURL: member.pfpURL,
+            role: member.role ? {
+                name: member.role.name,
+                primaryColor: member.role.primaryColor,
+                description: member.role.description,
+                iconURL: member.role.iconURL
+            } : null
+        }))
+    };
+}
+
 @Singleton
 export class TeamsRouter {
     constructor(
@@ -121,7 +159,46 @@ export class TeamsRouter {
             res.send(html.replace("{{dataurl}}", "/protected/pages/teams/team-form.html"));
         });
 
-        app.get("/api/teams", async (req, res) => {
+        app.get("/teams", (req, res) => {
+            res.sendFile("public/views/teams.html", { root: "." });
+        });
+
+        app.get("/teams/:id", (req, res) => {
+            res.sendFile("public/views/team.html", { root: "." });
+        });
+
+        app.get("/api/public/teams", async (req, res) => {
+            try {
+                const teams = await teamStorageHandler.getTeams() ?? [];
+                res.json(teams.map(toPublicTeamSummary));
+            } catch (error) {
+                console.error("Failed to fetch public teams:", error);
+                res.status(500).send("Failed to fetch teams");
+            }
+        });
+
+        app.get("/api/public/teams/:id", async (req, res) => {
+            const teamID = req.params.id;
+            if (typeof teamID !== "string") {
+                res.status(400).send("Invalid team ID");
+                return;
+            }
+
+            try {
+                const team = await teamStorageHandler.getTeam(teamID);
+                if (!team) {
+                    res.status(404).send("Team not found");
+                    return;
+                }
+
+                res.json(toPublicTeamDetails(team));
+            } catch (error) {
+                console.error("Failed to fetch public team:", error);
+                res.status(500).send("Failed to fetch team");
+            }
+        });
+
+        app.get("/api/teams", dashboardAccess, async (req, res) => {
             try {
                 res.json(await teamStorageHandler.getTeams() ?? []);
             } catch (error) {
