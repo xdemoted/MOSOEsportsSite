@@ -1,0 +1,555 @@
+<div class="team-form">
+    <h1 id="form-title">Team</h1>
+
+    <section class="team-card">
+        <h2>Team Details</h2>
+        <label>Name <input id="team-name" required></label>
+        <label>Logo URL <input id="team-logo"></label>
+        <label>Banner URL <input id="team-banner"></label>
+        <label>Description <textarea id="team-description" rows="3"></textarea></label>
+    </section>
+
+    <section class="team-card">
+        <h2>Theme</h2>
+        <label>Game logo URL <input id="theme-game-logo"></label>
+        <label>Banner URL <input id="theme-banner"></label>
+        <label>Default profile picture URL <input id="theme-default-pfp"></label>
+        <div class="team-row">
+            <label>Primary color <input id="theme-primary"></label>
+            <label>Secondary color <input id="theme-secondary"></label>
+        </div>
+    </section>
+
+    <section class="team-card">
+        <div class="team-section-heading">
+            <h2>Roles</h2>
+            <button id="add-role" type="button">Add Role</button>
+        </div>
+        <div id="roles-list"></div>
+    </section>
+
+    <section id="members-section" class="team-card" hidden>
+        <div class="team-section-heading">
+            <h2>Members</h2>
+            <button id="open-member-picker" type="button">Add Member</button>
+        </div>
+        <div id="members-list"></div>
+    </section>
+
+    <p id="team-status" role="status"></p>
+    <div class="team-actions">
+        <a href="/dashboard/teams">Cancel</a>
+        <button id="save-team" type="button">Save Team</button>
+    </div>
+
+    <div id="member-dialog" class="member-dialog" hidden>
+        <div class="member-dialog-content">
+            <button id="close-member-dialog" class="close-dialog" type="button">Close</button>
+            <div id="member-picker">
+                <h2>Add a team member</h2>
+                <p id="member-picker-status" role="status"></p>
+                <table>
+                    <thead>
+                        <tr><th>Name</th><th>Username</th><th></th></tr>
+                    </thead>
+                    <tbody id="member-candidates"></tbody>
+                </table>
+            </div>
+            <div id="member-details" hidden>
+                <h2 id="selected-member-name"></h2>
+                <label>Real name <input id="member-real-name" required></label>
+                <label>Role <select id="member-role" required></select></label>
+                <label>Profile picture URL <input id="member-pfp"></label>
+                <div class="team-actions">
+                    <button id="back-to-members" type="button">Back</button>
+                    <button id="confirm-add-member" type="button">Add Member</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    const form = document.querySelector(".team-form")
+    const teamID = window.location.pathname.split("/").pop()
+    const isNewTeam = teamID === "new"
+    const rolesList = form.querySelector("#roles-list")
+    const membersList = form.querySelector("#members-list")
+    const status = form.querySelector("#team-status")
+    const memberDialog = form.querySelector("#member-dialog")
+    const memberCandidates = form.querySelector("#member-candidates")
+    const pickerStatus = form.querySelector("#member-picker-status")
+    const memberPicker = form.querySelector("#member-picker")
+    const memberDetails = form.querySelector("#member-details")
+    const teamMembers = []
+    let roleSequence = 0
+    let selectedUser = null
+
+    form.querySelector("#form-title").textContent = isNewTeam ? "Create Team" : "Edit Team"
+    form.querySelector("#save-team").textContent = isNewTeam ? "Create Team" : "Save Changes"
+    form.querySelector("#members-section").hidden = isNewTeam
+
+    function setStatus(message, isError = true) {
+        status.textContent = message
+        status.className = isError ? "error" : "success"
+    }
+
+    function createInput(value, field, placeholder = "") {
+        const input = document.createElement("input")
+        input.dataset.field = field
+        input.value = value ?? ""
+        input.placeholder = placeholder
+        return input
+    }
+
+    function addRole(role = {}) {
+        const row = document.createElement("div")
+        const key = `role-${++roleSequence}`
+        row.className = "role-row"
+        row.dataset.roleKey = key
+        row.dataset.originalName = role.name ?? ""
+
+        const fields = [
+            ["Name", "name"],
+            ["Primary color", "primaryColor"],
+            ["Description", "description"],
+            ["Icon URL", "iconURL"],
+            ["Default profile picture URL", "defaultPFPURL"]
+        ]
+
+        fields.forEach(([label, field]) => {
+            const wrapper = document.createElement("label")
+            wrapper.textContent = label
+            wrapper.appendChild(createInput(role[field], field))
+            row.appendChild(wrapper)
+        })
+
+        const remove = document.createElement("button")
+        remove.type = "button"
+        remove.textContent = "Remove"
+        remove.addEventListener("click", () => {
+            if (teamMembers.some(member => member.roleKey === key)) {
+                setStatus("Remove or reassign this role's team members before deleting the role.")
+                return
+            }
+            row.remove()
+            setStatus("")
+        })
+        row.appendChild(remove)
+        rolesList.appendChild(row)
+    }
+
+    function readRoles() {
+        return Array.from(rolesList.querySelectorAll(".role-row")).map(row => {
+            const role = { key: row.dataset.roleKey }
+            row.querySelectorAll("input").forEach(input => {
+                role[input.dataset.field] = input.value.trim()
+            })
+            return role
+        })
+    }
+
+    function renderMembers() {
+        membersList.replaceChildren()
+
+        teamMembers.forEach((member, index) => {
+            const row = document.createElement("div")
+            row.className = "member-row"
+
+            const summary = document.createElement("span")
+            const role = readRoles().find(value => value.key === member.roleKey)
+            summary.textContent = `${member.realName} (${role?.name ?? "Role missing"})`
+
+            const remove = document.createElement("button")
+            remove.type = "button"
+            remove.textContent = "Remove"
+            remove.addEventListener("click", () => {
+                teamMembers.splice(index, 1)
+                renderMembers()
+            })
+
+            row.append(summary, remove)
+            membersList.appendChild(row)
+        })
+    }
+
+    function showMemberPicker() {
+        memberDialog.hidden = false
+        memberPicker.hidden = false
+        memberDetails.hidden = true
+        pickerStatus.textContent = ""
+        memberCandidates.replaceChildren()
+
+        if (readRoles().length === 0) {
+            pickerStatus.textContent = "Add at least one role before adding members."
+            return
+        }
+
+        loadCandidates()
+    }
+
+    async function loadCandidates() {
+        try {
+            const response = await fetch(`/api/teams/${encodeURIComponent(teamID)}/non-members`)
+            if (!response.ok) {
+                throw new Error(response.status === 403
+                    ? "You do not have permission to view users."
+                    : `Could not load users (${response.status})`)
+            }
+
+            const users = await response.json()
+            if (users.length === 0) {
+                pickerStatus.textContent = "There are no users available to add."
+                return
+            }
+
+            users.forEach(user => {
+                const row = document.createElement("tr")
+                const name = document.createElement("td")
+                const username = document.createElement("td")
+                const action = document.createElement("td")
+                const select = document.createElement("button")
+                name.textContent = user.displayname
+                username.textContent = user.username
+                select.type = "button"
+                select.textContent = "Select"
+                select.addEventListener("click", () => selectUser(user))
+                action.appendChild(select)
+                row.append(name, username, action)
+                memberCandidates.appendChild(row)
+            })
+        } catch (error) {
+            console.error("Failed to load users for team membership:", error)
+            pickerStatus.textContent = error.message || "Could not load users."
+        }
+    }
+
+    function selectUser(user) {
+        selectedUser = user
+        form.querySelector("#selected-member-name").textContent = user.displayname
+        form.querySelector("#member-real-name").value = user.displayname
+        form.querySelector("#member-pfp").value = ""
+
+        const roleSelect = form.querySelector("#member-role")
+        roleSelect.replaceChildren()
+        readRoles().forEach(role => {
+            const option = document.createElement("option")
+            option.value = role.key
+            option.textContent = role.name
+            roleSelect.appendChild(option)
+        })
+
+        memberPicker.hidden = true
+        memberDetails.hidden = false
+    }
+
+    function closeMemberDialog() {
+        memberDialog.hidden = true
+        selectedUser = null
+    }
+
+    function fillForm(team) {
+        form.querySelector("#team-name").value = team.name
+        form.querySelector("#team-logo").value = team.logoURL
+        form.querySelector("#team-banner").value = team.bannerURL
+        form.querySelector("#team-description").value = team.description
+        form.querySelector("#theme-game-logo").value = team.theme.gameLogoURL
+        form.querySelector("#theme-banner").value = team.theme.bannerURL
+        form.querySelector("#theme-default-pfp").value = team.theme.defaultPFPURL
+        form.querySelector("#theme-primary").value = team.theme.primaryColor
+        form.querySelector("#theme-secondary").value = team.theme.secondaryColor
+
+        team.roles.forEach(role => addRole(role))
+        team.members.forEach(member => {
+            const roleRow = Array.from(rolesList.querySelectorAll(".role-row"))
+                .find(row => row.dataset.originalName === member.role.name)
+            teamMembers.push({
+                discordID: member.discordID,
+                realName: member.realName,
+                roleKey: roleRow?.dataset.roleKey,
+                pfpURL: member.pfpURL
+            })
+        })
+        renderMembers()
+    }
+
+    async function loadTeam() {
+        if (isNewTeam) return
+
+        try {
+            const response = await fetch(`/api/teams/${encodeURIComponent(teamID)}`)
+            if (!response.ok) {
+                throw new Error(response.status === 404 ? "Team not found." : `Could not load team (${response.status})`)
+            }
+            fillForm(await response.json())
+        } catch (error) {
+            console.error("Failed to load team:", error)
+            setStatus(error.message || "Could not load team.")
+        }
+    }
+
+    async function saveTeam() {
+        setStatus("")
+        const roles = readRoles()
+        const roleNames = roles.map(role => role.name)
+        if (new Set(roleNames).size !== roleNames.length || roleNames.some(name => !name)) {
+            setStatus("Role names must be non-empty and unique.")
+            return
+        }
+
+        const roleByKey = new Map(roles.map(role => [role.key, role]))
+        const members = teamMembers.map(member => {
+            const role = roleByKey.get(member.roleKey)
+            if (!role) return null
+            return {
+                discordID: member.discordID,
+                realName: member.realName,
+                pfpURL: member.pfpURL,
+                role: {
+                    name: role.name,
+                    primaryColor: role.primaryColor,
+                    description: role.description,
+                    iconURL: role.iconURL,
+                    defaultPFPURL: role.defaultPFPURL
+                }
+            }
+        })
+
+        if (!isNewTeam && members.some(member => member === null)) {
+            setStatus("Each team member must have a role. Remove or re-add members whose role was deleted.")
+            return
+        }
+
+        const data = {
+            name: form.querySelector("#team-name").value.trim(),
+            logoURL: form.querySelector("#team-logo").value.trim(),
+            bannerURL: form.querySelector("#team-banner").value.trim(),
+            description: form.querySelector("#team-description").value,
+            theme: {
+                gameLogoURL: form.querySelector("#theme-game-logo").value.trim(),
+                bannerURL: form.querySelector("#theme-banner").value.trim(),
+                defaultPFPURL: form.querySelector("#theme-default-pfp").value.trim(),
+                primaryColor: form.querySelector("#theme-primary").value.trim(),
+                secondaryColor: form.querySelector("#theme-secondary").value.trim()
+            },
+            roles: roles.map(({ key, ...role }) => role),
+            members: isNewTeam ? [] : members
+        }
+
+        if (!data.name) {
+            setStatus("Team name is required.")
+            return
+        }
+
+        try {
+            const response = await fetch(isNewTeam ? "/api/teams/new" : `/api/teams/update/${encodeURIComponent(teamID)}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            })
+            if (!response.ok) {
+                throw new Error((await response.text()) || `Save failed (${response.status})`)
+            }
+
+            if (isNewTeam) {
+                window.location.assign(`/dashboard/teams/${encodeURIComponent(await response.text())}`)
+            } else {
+                setStatus("Team saved.", false)
+            }
+        } catch (error) {
+            console.error("Failed to save team:", error)
+            setStatus(error.message || "Could not save team.")
+        }
+    }
+
+    form.querySelector("#add-role").addEventListener("click", () => addRole())
+    form.querySelector("#open-member-picker").addEventListener("click", showMemberPicker)
+    form.querySelector("#close-member-dialog").addEventListener("click", closeMemberDialog)
+    form.querySelector("#back-to-members").addEventListener("click", () => {
+        selectedUser = null
+        memberPicker.hidden = false
+        memberDetails.hidden = true
+    })
+    form.querySelector("#confirm-add-member").addEventListener("click", () => {
+        const role = readRoles().find(value => value.key === form.querySelector("#member-role").value)
+        const realName = form.querySelector("#member-real-name").value.trim()
+        if (!selectedUser || !role || !realName) {
+            pickerStatus.textContent = "Real name and role are required."
+            return
+        }
+
+        teamMembers.push({
+            discordID: selectedUser.id,
+            realName,
+            roleKey: role.key,
+            pfpURL: form.querySelector("#member-pfp").value.trim() || role.defaultPFPURL
+        })
+        renderMembers()
+        closeMemberDialog()
+    })
+    form.querySelector("#save-team").addEventListener("click", saveTeam)
+
+    if (isNewTeam) {
+        addRole()
+    } else {
+        loadTeam()
+    }
+</script>
+<style>
+    .team-form {
+        color: white;
+        font-family: Arial, sans-serif;
+    }
+
+    .team-form h1 {
+        margin: 0 0 16px;
+        font-size: 22px;
+    }
+
+    .team-form h2 {
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .team-form .team-card {
+        margin-bottom: 12px;
+        padding: 16px;
+        border: 2px solid #444;
+        border-radius: 10px;
+        background: #333;
+    }
+
+    .team-form label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 12px;
+        font-size: 14px;
+    }
+
+    .team-form input,
+    .team-form textarea,
+    .team-form select {
+        width: 100%;
+        min-height: 42px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: #444;
+        color: white;
+        font: inherit;
+    }
+
+    .team-form textarea {
+        resize: vertical;
+    }
+
+    .team-form .team-row,
+    .team-form .team-section-heading,
+    .team-form .team-actions,
+    .team-form .member-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .team-form .team-section-heading,
+    .team-form .team-actions {
+        justify-content: space-between;
+    }
+
+    .team-form .role-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+        align-items: end;
+        gap: 8px 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid #555;
+    }
+
+    .team-form button,
+    .team-form .team-actions a {
+        min-height: 40px;
+        padding: 8px 12px;
+        border: 2px solid #007a39;
+        border-radius: 8px;
+        background: #006931;
+        color: white;
+        font-weight: bold;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .team-form .role-row > button {
+        border-color: #aa3333;
+        background: #450b0b;
+    }
+
+    .team-form .member-row {
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #555;
+    }
+
+    .team-form #team-status.error,
+    .team-form #member-picker-status {
+        color: #ffaaaa;
+    }
+
+    .team-form #team-status.success {
+        color: #9de7ad;
+    }
+
+    .team-form .member-dialog {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: #000a;
+    }
+
+    .team-form .member-dialog[hidden],
+    .team-form [hidden] {
+        display: none !important;
+    }
+
+    .team-form .member-dialog-content {
+        width: min(700px, 100%);
+        max-height: 90vh;
+        overflow: auto;
+        padding: 20px;
+        border: 2px solid #555;
+        border-radius: 10px;
+        background: #333;
+    }
+
+    .team-form .close-dialog {
+        display: block;
+        margin: 0 0 12px auto;
+    }
+
+    .team-form table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .team-form th,
+    .team-form td {
+        padding: 8px;
+        border-bottom: 1px solid #555;
+        text-align: left;
+    }
+
+    @media (max-width: 700px) {
+        .team-form .role-row {
+            grid-template-columns: 1fr;
+        }
+
+        .team-form .team-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+</style>

@@ -1,0 +1,78 @@
+<div class="teams-page">
+    <div></div>
+    <a class="create-team" href="/dashboard/teams/new">Create Team</a>
+    <p class="teams-status" role="status"></p>
+</div>
+<script type="module">
+    import { Table } from "/protected/modules/table/table.js"
+
+    const page = document.querySelector(".teams-page")
+    const status = page.querySelector(".teams-status")
+    const table = new Table(page.querySelector("div"), "#373737")
+    table.addColumn("Team")
+    table.addColumn("Description", 2)
+    table.addButton("/images/icons/misc/pen.svg")
+
+    function escapeHTML(value) {
+        const element = document.createElement("span")
+        element.textContent = value ?? ""
+        return element.innerHTML
+    }
+
+    async function loadTeams() {
+        try {
+            const response = await fetch("/api/teams")
+            if (!response.ok) {
+                throw new Error(`Could not load teams (${response.status})`)
+            }
+
+            const teams = await response.json()
+            teams.forEach(team => {
+                table.addRow([
+                    escapeHTML(team.name),
+                    escapeHTML(team.description),
+                    `/dashboard/teams/${encodeURIComponent(team.recordID)}`
+                ])
+            })
+            table.updateView()
+        } catch (error) {
+            console.error("Failed to load teams:", error)
+            status.textContent = "Could not load teams. Please try again."
+        }
+    }
+
+    loadTeams()
+</script>
+<style>
+    .teams-page {
+        font-family: Arial, sans-serif;
+        color: white;
+    }
+
+    .teams-page .create-team {
+        width: 150px;
+        min-height: 49px;
+        margin: 0 0 16px auto;
+        padding: 8px 12px;
+        border: 2px solid #007a39;
+        border-radius: 10px;
+        background-color: #006931;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+        text-decoration: none;
+    }
+
+    .teams-page .teams-status {
+        color: #ffaaaa;
+    }
+
+    @media only screen and (max-width: 500px) {
+        .teams-page .create-team {
+            width: 100%;
+        }
+    }
+</style>
