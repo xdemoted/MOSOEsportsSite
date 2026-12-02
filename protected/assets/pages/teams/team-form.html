@@ -478,16 +478,48 @@
         text-decoration: none;
         cursor: pointer;
     }
+    .team-form button:hover {
+        background: #0a8945;
+        box-shadow: 0 0 12px #088241;
+        filter: brightness(1.15);
+    }
 
     .team-form .role-row > button {
         border-color: #aa3333;
         background: #ad3232;
+        transition: background 0.2s, border-color 0.2s;
+    }
+    .team-form .role-row > button:hover,
+    .team-form .member-row > button:hover{
+        background: #b22121;
+        box-shadow: 0 0 12px #ca1b1b;
+        filter: brightness(1.2);
+    }
+    .team-form .team-actions > a {
+        border-color: #777;
+        background: #444;
+    }
+    .team-form .team-actions a:hover {
+        background: #5a5a5a;
+        box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+        filter: brightness(1.2);
     }
 
     .team-form .member-row {
         justify-content: space-between;
         padding: 10px 0;
         border-bottom: 1px solid #555;
+    }
+    .team-form .member-row  > button {
+        border-color: solid #aa3333;
+        border: 2px solid #aa3333;
+        background: #ad3232;
+        transition: background 0.2s, box-shadow 0.2s, filter 0.2s;
+    }
+    .team-form .member-row > button:hover {
+        background: #b22121;
+        box-shadow: 0 0 12px #ca1b1b;
+        filter: brightness(1.2);
     }
 
     .team-form #team-status.error,
