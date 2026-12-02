@@ -1,5 +1,5 @@
 <div class="totp-page">
-    <h1>TOTP Codes</h1>
+    <h1 class="dashboard-page-title">TOTP Codes</h1>
     <form id="totp-add-form">
         <label for="totp-name">Name</label>
         <input id="totp-name" name="name" type="text" maxlength="100" required>
@@ -14,7 +14,7 @@
                 spellcheck="false"
                 required
             >
-            <button type="submit">Add</button>
+            <button class="dashboard-button" type="submit">Add</button>
         </div>
     </form>
     <p id="totp-status" role="status"></p>
@@ -61,7 +61,7 @@
 
         codes.forEach(credential => {
             const row = document.createElement("div")
-            row.className = "totp-code-row"
+            row.className = "totp-code-row dashboard-card"
 
             const details = document.createElement("div")
             details.className = "totp-code-details"
@@ -85,6 +85,7 @@
 
             const remove = document.createElement("button")
             remove.type = "button"
+            remove.className = "dashboard-danger"
             remove.textContent = "Remove"
             remove.setAttribute("aria-label", "Remove TOTP credential")
             remove.addEventListener("click", () => removeCredential(credential.recordID, remove))
@@ -222,7 +223,7 @@
         opacity: 0.6;
     }
 
-    .totp-page .totp-code-row {
+    .totp-page     .totp-code-row {
         display: flex;
         align-items: center;
         justify-content: space-between;

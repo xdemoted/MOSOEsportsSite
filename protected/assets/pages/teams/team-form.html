@@ -1,7 +1,7 @@
 <div class="team-form">
-    <h1 id="form-title">Team</h1>
+    <h1 id="form-title" class="dashboard-page-title">Team</h1>
 
-    <section class="team-card">
+    <section class="team-card dashboard-card">
         <h2>Team Details</h2>
         <label>Name <input id="team-name" required></label>
         <label>Logo URL <input id="team-logo"></label>
@@ -9,7 +9,7 @@
         <label>Description <textarea id="team-description" rows="3"></textarea></label>
     </section>
 
-    <section class="team-card">
+    <section class="team-card dashboard-card">
         <h2>Theme</h2>
         <label>Game logo URL <input id="theme-game-logo"></label>
         <label>Banner URL <input id="theme-banner"></label>
@@ -20,7 +20,7 @@
         </div>
     </section>
 
-    <section class="team-card">
+    <section class="team-card dashboard-card">
         <div class="team-section-heading">
             <h2>Roles</h2>
             <button id="add-role" type="button">Add Role</button>
@@ -28,7 +28,7 @@
         <div id="roles-list"></div>
     </section>
 
-    <section id="members-section" class="team-card" hidden>
+    <section id="members-section" class="team-card dashboard-card" hidden>
         <div class="team-section-heading">
             <h2>Members</h2>
             <button id="open-member-picker" type="button">Add Member</button>
@@ -38,7 +38,7 @@
 
     <p id="team-status" role="status"></p>
     <div class="team-actions">
-        <a href="/dashboard/teams">Cancel</a>
+        <a class="dashboard-button dashboard-secondary" href="/dashboard/teams">Cancel</a>
         <button id="save-team" type="button">Save Team</button>
     </div>
 
@@ -57,6 +57,7 @@
             </div>
             <div id="member-details" hidden>
                 <h2 id="selected-member-name"></h2>
+                <p id="member-details-status" role="status"></p>
                 <label>Real name <input id="member-real-name" required></label>
                 <label>Role <select id="member-role" required></select></label>
                 <label>Profile picture URL <input id="member-pfp"></label>
@@ -80,9 +81,11 @@
     const pickerStatus = form.querySelector("#member-picker-status")
     const memberPicker = form.querySelector("#member-picker")
     const memberDetails = form.querySelector("#member-details")
+    const memberDetailsStatus = form.querySelector("#member-details-status")
     const teamMembers = []
     let roleSequence = 0
     let selectedUser = null
+    let editingMemberIndex = null
 
     form.querySelector("#form-title").textContent = isNewTeam ? "Create Team" : "Edit Team"
     form.querySelector("#save-team").textContent = isNewTeam ? "Create Team" : "Save Changes"
@@ -125,6 +128,7 @@
 
         const remove = document.createElement("button")
         remove.type = "button"
+        remove.className = "dashboard-danger"
         remove.textContent = "Remove"
         remove.addEventListener("click", () => {
             if (teamMembers.some(member => member.roleKey === key)) {
@@ -151,25 +155,44 @@
     function renderMembers() {
         membersList.replaceChildren()
 
-        teamMembers.forEach((member, index) => {
-            const row = document.createElement("div")
-            row.className = "member-row"
-
-            const summary = document.createElement("span")
-            const role = readRoles().find(value => value.key === member.roleKey)
-            summary.textContent = `${member.realName} (${role?.name ?? "Role missing"})`
-
-            const remove = document.createElement("button")
-            remove.type = "button"
-            remove.textContent = "Remove"
-            remove.addEventListener("click", () => {
-                teamMembers.splice(index, 1)
-                renderMembers()
+        teamMembers
+            .map((member, originalIndex) => ({ member, originalIndex }))
+            .sort((left, right) => {
+                const leftName = left.member.realName || ""
+                const rightName = right.member.realName || ""
+                return leftName.localeCompare(rightName, undefined, { sensitivity: "base" })
+                    || left.originalIndex - right.originalIndex
             })
+            .forEach(({ member, originalIndex }) => {
+                const row = document.createElement("div")
+                row.className = "member-row"
 
-            row.append(summary, remove)
-            membersList.appendChild(row)
-        })
+                const summary = document.createElement("span")
+                const role = readRoles().find(value => value.key === member.roleKey)
+                summary.textContent = `${member.realName} (${role?.name ?? "Role missing"})`
+
+                const edit = document.createElement("button")
+                edit.type = "button"
+                edit.className = "member-edit-button"
+                edit.textContent = "Edit"
+                edit.addEventListener("click", () => editMember(originalIndex))
+
+                const actions = document.createElement("div")
+                actions.className = "member-actions"
+
+                const remove = document.createElement("button")
+                remove.type = "button"
+                remove.className = "dashboard-danger"
+                remove.textContent = "Remove"
+                remove.addEventListener("click", () => {
+                    teamMembers.splice(originalIndex, 1)
+                    renderMembers()
+                })
+
+                actions.append(edit, remove)
+                row.append(summary, actions)
+                membersList.appendChild(row)
+            })
     }
 
     function showMemberPicker() {
@@ -177,6 +200,9 @@
         memberPicker.hidden = false
         memberDetails.hidden = true
         pickerStatus.textContent = ""
+        memberDetailsStatus.textContent = ""
+        editingMemberIndex = null
+        form.querySelector("#confirm-add-member").textContent = "Add Member"
         memberCandidates.replaceChildren()
 
         if (readRoles().length === 0) {
@@ -202,21 +228,24 @@
                 return
             }
 
-            users.forEach(user => {
-                const row = document.createElement("tr")
-                const name = document.createElement("td")
-                const username = document.createElement("td")
-                const action = document.createElement("td")
-                const select = document.createElement("button")
-                name.textContent = user.displayname
-                username.textContent = user.username
-                select.type = "button"
-                select.textContent = "Select"
-                select.addEventListener("click", () => selectUser(user))
-                action.appendChild(select)
-                row.append(name, username, action)
-                memberCandidates.appendChild(row)
-            })
+            users
+                .sort((left, right) => (left.displayname || left.username || "")
+                    .localeCompare(right.displayname || right.username || "", undefined, { sensitivity: "base" }))
+                .forEach(user => {
+                    const row = document.createElement("tr")
+                    const name = document.createElement("td")
+                    const username = document.createElement("td")
+                    const action = document.createElement("td")
+                    const select = document.createElement("button")
+                    name.textContent = user.displayname
+                    username.textContent = user.username
+                    select.type = "button"
+                    select.textContent = "Select"
+                    select.addEventListener("click", () => selectUser(user))
+                    action.appendChild(select)
+                    row.append(name, username, action)
+                    memberCandidates.appendChild(row)
+                })
         } catch (error) {
             console.error("Failed to load users for team membership:", error)
             pickerStatus.textContent = error.message || "Could not load users."
@@ -225,9 +254,12 @@
 
     function selectUser(user) {
         selectedUser = user
+        editingMemberIndex = null
         form.querySelector("#selected-member-name").textContent = user.displayname
         form.querySelector("#member-real-name").value = user.displayname
         form.querySelector("#member-pfp").value = ""
+        memberDetailsStatus.textContent = ""
+        form.querySelector("#confirm-add-member").textContent = "Add Member"
 
         const roleSelect = form.querySelector("#member-role")
         roleSelect.replaceChildren()
@@ -242,9 +274,37 @@
         memberDetails.hidden = false
     }
 
+    function editMember(index) {
+        const member = teamMembers[index]
+        if (!member) return
+
+        selectedUser = { id: member.discordID, displayname: member.realName }
+        editingMemberIndex = index
+        form.querySelector("#selected-member-name").textContent = `Edit ${member.realName}`
+        form.querySelector("#member-real-name").value = member.realName
+        form.querySelector("#member-pfp").value = member.pfpURL
+        memberDetailsStatus.textContent = ""
+
+        const roleSelect = form.querySelector("#member-role")
+        roleSelect.replaceChildren()
+        readRoles().forEach(role => {
+            const option = document.createElement("option")
+            option.value = role.key
+            option.textContent = role.name
+            roleSelect.appendChild(option)
+        })
+        roleSelect.value = member.roleKey
+
+        memberDialog.hidden = false
+        memberPicker.hidden = true
+        memberDetails.hidden = false
+        form.querySelector("#confirm-add-member").textContent = "Save Member"
+    }
+
     function closeMemberDialog() {
         memberDialog.hidden = true
         selectedUser = null
+        editingMemberIndex = null
     }
 
     function fillForm(team) {
@@ -365,24 +425,35 @@
     form.querySelector("#open-member-picker").addEventListener("click", showMemberPicker)
     form.querySelector("#close-member-dialog").addEventListener("click", closeMemberDialog)
     form.querySelector("#back-to-members").addEventListener("click", () => {
+        if (editingMemberIndex !== null) {
+            closeMemberDialog()
+            return
+        }
+
         selectedUser = null
         memberPicker.hidden = false
         memberDetails.hidden = true
+        form.querySelector("#confirm-add-member").textContent = "Add Member"
     })
     form.querySelector("#confirm-add-member").addEventListener("click", () => {
         const role = readRoles().find(value => value.key === form.querySelector("#member-role").value)
         const realName = form.querySelector("#member-real-name").value.trim()
         if (!selectedUser || !role || !realName) {
-            pickerStatus.textContent = "Real name and role are required."
+            memberDetailsStatus.textContent = "Real name and role are required."
             return
         }
 
-        teamMembers.push({
+        const member = {
             discordID: selectedUser.id,
             realName,
             roleKey: role.key,
-            pfpURL: form.querySelector("#member-pfp").value.trim() || role.defaultPFPURL
-        })
+            pfpURL: form.querySelector("#member-pfp").value.trim()
+        }
+        if (editingMemberIndex === null) {
+            teamMembers.push(member)
+        } else {
+            teamMembers[editingMemberIndex] = member
+        }
         renderMembers()
         closeMemberDialog()
     })
@@ -446,7 +517,8 @@
     .team-form .team-row,
     .team-form .team-section-heading,
     .team-form .team-actions,
-    .team-form .member-row {
+    .team-form .member-row,
+    .team-form .member-actions {
         display: flex;
         align-items: center;
         gap: 12px;
@@ -489,8 +561,7 @@
         background: #ad3232;
         transition: background 0.2s, border-color 0.2s;
     }
-    .team-form .role-row > button:hover,
-    .team-form .member-row > button:hover{
+    .team-form .role-row > button:hover {
         background: #b22121;
         box-shadow: 0 0 12px #ca1b1b;
         filter: brightness(1.2);
@@ -510,16 +581,15 @@
         padding: 10px 0;
         border-bottom: 1px solid #555;
     }
-    .team-form .member-row  > button {
-        border-color: solid #aa3333;
-        border: 2px solid #aa3333;
-        background: #ad3232;
-        transition: background 0.2s, box-shadow 0.2s, filter 0.2s;
+    .team-form .member-actions {
+        margin-left: auto;
+        gap: 8px;
     }
-    .team-form .member-row > button:hover {
-        background: #b22121;
-        box-shadow: 0 0 12px #ca1b1b;
-        filter: brightness(1.2);
+
+    .team-form .member-edit-button:hover {
+        background: #0a8945;
+        box-shadow: 0 0 12px #088241;
+        filter: brightness(1.15);
     }
 
     .team-form #team-status.error,
